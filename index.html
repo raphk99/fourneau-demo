@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Configurateur Fourneau d'Art</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #fff; color: #373737;
+         font-family: system-ui, -apple-system, sans-serif; }
+  form { display: grid; gap: 16px; width: min(320px, 85vw); text-align: center; }
+  h1 { font-weight: 500; font-size: 22px; margin: 0 0 8px; }
+  input, button { font: inherit; font-size: 18px; min-height: 48px; border-radius: 6px; padding: 0 14px; }
+  input { border: 1px solid #ccc; }
+  button { border: 0; background: #C69706; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  p { color: #b00020; min-height: 1.4em; margin: 0; }
+</style>
+</head>
+<body>
+<form id="f">
+  <h1>Configurateur Fourneau d'Art</h1>
+  <input id="m" type="password" placeholder="Mot de passe" autocomplete="current-password" autofocus />
+  <button id="b">Entrer</button>
+  <p id="e"></p>
+</form>
+<script>
+const P = {"sel":"UcAlKO4+AM/q2BcVVZNqoA==","iv":"XLBJkz4cNOmKtWWE","donnees":"rbgLV0Gsv5aa68P9VHqzyiOrkKXsuRYveLjnCfdTFX0lJadEkE/U5XJ7rB1sSnBhtgy5hTHusbyYd/LGNmx20YN1vOp9Ouev+rCJqTLHT2UlpOTO36Mlg37yMcvl6DeM3L4juDeZ3+qORELlHJb3XeRRpDRgubOwyRGHRuvpvsetvdVNASgCOdzUMzhMsVbfdunybBYomyDoIyyoQq60jDckEhGZreuIWy7HeU0dysisndlyH7AHr7BRdewdiRSFfyneEA94tnMGcscatjTtkYkGIb7dRbftEMED4NGm+9SzVxMuFhRjnzNuem3ltpTY1hsRVeNXwlgcB3RrSvpd2RER84M+7XccugEbsiXUV2hItF32rWqhueS1YoSAip57U1xx5tGsSjajlaRZcWt3ygLRLwHEdfIh2yqN4zMhctzEUrfzQuI/vJfwgFg2QEIlOhtxAiLxxymG9248HtRc2zsU8e3uEd2q8/ZsIY3+HqWeJj55+NG+ie1HN9m9CKh8Cy0MOT9m2Zyc9hATJJnGJsVJvRe6sko3fELk5bzAQ/aoEirrXEQMAMjDBPG8rPMUUYVV8Dag/iZqEGgUpRQl9kcxsw4V7Qqob1gMwT1kbnlkKm9pGV7m30vVAKPYq+HlWW6Xbq7HGPrXt6WHrQc+SnG3Qt8+vPg1W88ZUyxm+6D3ZmheVW1gAWpak/Sc2FrJmOuNxuw5kz30gREVecHR2ExIt//mxMOYmmCIbQ=="};
+const CLE_STOCKEE = 'fourneau-demo-mdp';
+const d64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function ouvrir(mdp) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(mdp), 'PBKDF2', false, ['deriveKey']);
+  const cle = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: d64(P.sel), iterations: 200000, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const html = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d64(P.iv) }, cle, d64(P.donnees)));
+  localStorage.setItem(CLE_STOCKEE, mdp);
+  document.open(); document.write(html); document.close();
+}
+document.getElementById('f').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const b = document.getElementById('b'); b.disabled = true;
+  try { await ouvrir(document.getElementById('m').value); }
+  catch { document.getElementById('e').textContent = 'Mot de passe incorrect.'; b.disabled = false; }
+});
+const memo = localStorage.getItem(CLE_STOCKEE);
+if (memo) ouvrir(memo).catch(() => localStorage.removeItem(CLE_STOCKEE));
+</script>
+</body>
+</html>
